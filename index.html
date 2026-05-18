@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>医学生学机器学习的那些难题</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+
+  :root {
+    --bubble-radius: 20px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #f5f0ff 0%, #e8f4fd 40%, #fef0f5 100%);
+    min-height: 100vh;
+    padding: 40px 20px 60px;
+  }
+
+  /* ── 全局过渡 ── */
+  * { transition: all .25s cubic-bezier(.4,0,.2,1); }
+
+  /* ── 顶部标题区 ── */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+  .header .tag {
+    display: inline-block;
+    background: linear-gradient(90deg, #7c3aed, #2563eb);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 4px 16px;
+    border-radius: 20px;
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+    cursor: default;
+    transition: transform .3s, box-shadow .3s, filter .3s;
+  }
+  .header .tag:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 24px rgba(124,58,237,.35);
+    filter: brightness(1.1);
+  }
+  .header h1 {
+    font-size: clamp(24px, 4vw, 38px);
+    font-weight: 700;
+    background: linear-gradient(135deg, #7c3aed 0%, #2563eb 50%, #0891b2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.3;
+    margin-bottom: 10px;
+    transition: filter .3s, transform .3s;
+  }
+  .header h1:hover {
+    filter: brightness(1.15) drop-shadow(0 4px 12px rgba(124,58,237,.3));
+    transform: scale(1.02);
+  }
+  .header p {
+    color: #64748b;
+    font-size: 15px;
+    transition: color .3s;
+  }
+  .header p:hover { color: #334155; }
+
+  /* ── 容器 ── */
+  .chat-container {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  /* ── 问题卡片 ── */
+  .problem-block {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    animation: fadeUp 0.5s ease both;
+    transition: transform .3s cubic-bezier(.4,0,.2,1);
+  }
+  .problem-block:hover {
+    transform: translateY(-4px) scale(1.01);
+  }
+  .problem-block:nth-child(even) { flex-direction: row-reverse; }
+  .problem-block:nth-child(even) .bubble { border-radius: var(--bubble-radius) 4px var(--bubble-radius) var(--bubble-radius); }
+  .problem-block:nth-child(odd)  .bubble { border-radius: 4px var(--bubble-radius) var(--bubble-radius) var(--bubble-radius); }
+  .problem-block:nth-child(even):hover .bubble { border-radius: var(--bubble-radius) 4px var(--bubble-radius) var(--bubble-radius); }
+  .problem-block:nth-child(odd):hover .bubble { border-radius: 4px var(--bubble-radius) var(--bubble-radius) var(--bubble-radius); }
+  .problem-block:nth-child(even) .bubble { border-radius: var(--bubble-radius) 4px var(--bubble-radius) var(--bubble-radius); }
+  .problem-block:nth-child(odd)  .bubble { border-radius: 4px var(--bubble-radius) var(--bubble-radius) var(--bubble-radius); }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(24px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+  .problem-block:nth-child(1) { animation-delay: .05s }
+  .problem-block:nth-child(2) { animation-delay: .15s }
+  .problem-block:nth-child(3) { animation-delay: .25s }
+  .problem-block:nth-child(4) { animation-delay: .35s }
+  .problem-block:nth-child(5) { animation-delay: .45s }
+  .problem-block:nth-child(6) { animation-delay: .55s }
+  .problem-block:nth-child(7) { animation-delay: .65s }
+  .problem-block:nth-child(8) { animation-delay: .75s }
+
+  /* 头像 */
+  .avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.12);
+    transition: transform .3s cubic-bezier(.4,0,.2,1), box-shadow .3s, filter .3s;
+    cursor: default;
+  }
+  .avatar:hover {
+    transform: scale(1.18) rotate(8deg);
+    box-shadow: 0 8px 20px rgba(0,0,0,.2);
+    filter: brightness(1.1);
+  }
+
+  /* 气泡主体 */
+  .bubble {
+    flex: 1;
+    padding: 18px 22px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.08);
+    position: relative;
+    transition: box-shadow .3s, transform .3s;
+  }
+  .bubble:hover {
+    box-shadow: 0 12px 36px rgba(0,0,0,.14);
+    transform: translateY(-2px);
+  }
+
+  /* 序号徽章 */
+  .num-badge {
+    position: absolute;
+    top: -12px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    transition: transform .3s cubic-bezier(.4,0,.2,1), box-shadow .3s;
+    cursor: default;
+  }
+  .num-badge:hover {
+    transform: scale(1.25) rotate(15deg);
+    box-shadow: 0 4px 14px rgba(0,0,0,.3);
+  }
+  .problem-block:nth-child(odd)  .num-badge { left: -10px; }
+  .problem-block:nth-child(even) .num-badge { right: -10px; }
+
+  /* 引用语 */
+  .quote {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.6;
+    margin-bottom: 10px;
+    position: relative;
+    padding-left: 18px;
+    transition: color .3s;
+  }
+  .quote:hover { opacity: .85; }
+  .quote::before {
+    content: '"';
+    position: absolute;
+    left: 0;
+    top: -4px;
+    font-size: 28px;
+    line-height: 1;
+    opacity: .45;
+  }
+
+  /* 解析文字 */
+  .analysis {
+    font-size: 13.5px;
+    color: #334155;
+    line-height: 1.75;
+    transition: color .3s;
+  }
+  .analysis:hover { color: #1e293b; }
+
+  /* 子要点列表 */
+  .sub-list {
+    margin-top: 8px;
+    padding-left: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sub-list li {
+    background: rgba(255,255,255,.55);
+    border-radius: 30px;
+    padding: 3px 12px;
+    font-size: 12.5px;
+    color: #1e293b;
+    border: 1px solid rgba(0,0,0,.07);
+    transition: background .25s, transform .25s, box-shadow .25s, color .25s, border-color .25s;
+    cursor: default;
+  }
+  .sub-list li:hover {
+    background: rgba(255,255,255,.9);
+    transform: translateY(-2px) scale(1.05);
+    box-shadow: 0 4px 12px rgba(0,0,0,.1);
+    color: #0f172a;
+    border-color: rgba(0,0,0,.15);
+  }
+
+  /* ── 配色方案 ── */
+  /* P1: 紫-玫红 */
+  .p1 .bubble { background: linear-gradient(135deg, #fdf4ff, #fce7f3); border: 1px solid #e879f9; }
+  .p1 .num-badge { background: linear-gradient(135deg,#a855f7,#ec4899); }
+  .p1 .avatar { background: linear-gradient(135deg,#f0abfc,#f9a8d4); }
+  .p1 .quote { color: #86198f; }
+
+  /* P2: 蓝-青 */
+  .p2 .bubble { background: linear-gradient(135deg, #eff6ff, #ecfeff); border: 1px solid #60a5fa; }
+  .p2 .num-badge { background: linear-gradient(135deg,#3b82f6,#06b6d4); }
+  .p2 .avatar { background: linear-gradient(135deg,#93c5fd,#67e8f9); }
+  .p2 .quote { color: #1d4ed8; }
+
+  /* P3: 橙-黄 */
+  .p3 .bubble { background: linear-gradient(135deg, #fff7ed, #fefce8); border: 1px solid #fb923c; }
+  .p3 .num-badge { background: linear-gradient(135deg,#f97316,#eab308); }
+  .p3 .avatar { background: linear-gradient(135deg,#fdba74,#fde047); }
+  .p3 .quote { color: #c2410c; }
+
+  /* P4: 绿-青 */
+  .p4 .bubble { background: linear-gradient(135deg, #f0fdf4, #ecfeff); border: 1px solid #4ade80; }
+  .p4 .num-badge { background: linear-gradient(135deg,#22c55e,#06b6d4); }
+  .p4 .avatar { background: linear-gradient(135deg,#86efac,#67e8f9); }
+  .p4 .quote { color: #15803d; }
+
+  /* P5: 靛-紫 */
+  .p5 .bubble { background: linear-gradient(135deg, #eef2ff, #faf5ff); border: 1px solid #818cf8; }
+  .p5 .num-badge { background: linear-gradient(135deg,#6366f1,#9333ea); }
+  .p5 .avatar { background: linear-gradient(135deg,#a5b4fc,#d8b4fe); }
+  .p5 .quote { color: #4338ca; }
+
+  /* P6: 玫红-橙 */
+  .p6 .bubble { background: linear-gradient(135deg, #fff1f2, #fff7ed); border: 1px solid #fb7185; }
+  .p6 .num-badge { background: linear-gradient(135deg,#f43f5e,#f97316); }
+  .p6 .avatar { background: linear-gradient(135deg,#fda4af,#fdba74); }
+  .p6 .quote { color: #be123c; }
+
+  /* P7: 青-绿 */
+  .p7 .bubble { background: linear-gradient(135deg, #ecfeff, #f0fdf4); border: 1px solid #34d399; }
+  .p7 .num-badge { background: linear-gradient(135deg,#06b6d4,#10b981); }
+  .p7 .avatar { background: linear-gradient(135deg,#67e8f9,#6ee7b7); }
+  .p7 .quote { color: #0e7490; }
+
+  /* P8: 蓝-紫 */
+  .p8 .bubble { background: linear-gradient(135deg, #eff6ff, #f5f3ff); border: 1px solid #7c3aed; }
+  .p8 .num-badge { background: linear-gradient(135deg,#2563eb,#7c3aed); }
+  .p8 .avatar { background: linear-gradient(135deg,#93c5fd,#c4b5fd); }
+  .p8 .quote { color: #4c1d95; }
+
+  /* ── 作者+鸣谢区 ── */
+  .author-section {
+    max-width: 860px;
+    margin: 24px auto 0;
+    text-align: center;
+    animation: fadeUp .5s ease .85s both;
+  }
+
+  .author-block {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+  .author-title {
+    font-size: 13px;
+    color: #94a3b8;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-weight: 500;
+    transition: color .3s, transform .3s;
+    cursor: default;
+  }
+  .author-title:hover {
+    color: #7c3aed;
+    transform: scale(1.1);
+  }
+  .author-name {
+    font-size: 26px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #7c3aed, #2563eb);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+    transition: filter .3s, transform .3s;
+    cursor: default;
+  }
+  .author-name:hover {
+    filter: brightness(1.3) saturate(1.4);
+    transform: scale(1.08);
+  }
+  .author-date {
+    font-size: 13px;
+    color: #94a3b8;
+    font-weight: 400;
+    transition: color .3s;
+    cursor: default;
+  }
+  .author-date:hover { color: #64748b; }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 0 auto 20px;
+    max-width: 400px;
+    color: #cbd5e1;
+    font-size: 13px;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #e2e8f0, transparent);
+  }
+
+  .ack-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #475569;
+    letter-spacing: 2px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: color .3s, transform .3s;
+    cursor: default;
+  }
+  .ack-title:hover {
+    color: #7c3aed;
+    transform: scale(1.05);
+  }
+
+  /* 单位网格 */
+  .institution-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  @media (max-width: 600px) {
+    .institution-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .inst-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 16px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.06);
+    border: 1px solid rgba(0,0,0,.07);
+    transition: transform .3s cubic-bezier(.4,0,.2,1), box-shadow .3s, border-color .3s;
+    min-height: 120px;
+  }
+  .inst-card:hover {
+    transform: translateY(-6px) scale(1.04);
+    box-shadow: 0 16px 40px rgba(124,58,237,.18);
+    border-color: rgba(124,58,237,.3);
+  }
+  .inst-logo {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+    border-radius: 6px;
+    flex-shrink: 0;
+    transition: transform .3s, filter .3s;
+  }
+  .inst-card:hover .inst-logo {
+    transform: scale(1.15);
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,.2));
+  }
+  .inst-name {
+    font-size: 12px;
+    color: #475569;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.3;
+    transition: color .3s;
+  }
+  .inst-card:hover .inst-name { color: #7c3aed; }
+  .inst-type {
+    font-size: 10px;
+    color: #94a3b8;
+    text-align: center;
+    line-height: 1.2;
+    transition: color .3s, transform .3s;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .inst-card:hover .inst-type {
+    color: #2563eb;
+    transform: scale(1.15);
+  }
+
+  .ic1 .inst-logo { background: #fff; }
+  .ic2 .inst-logo { background: #fff; }
+  .ic3 .inst-logo { background: #fff; }
+  .ic4 .inst-logo { background: #fff; }
+  .ic5 .inst-logo { background: #fff; }
+  .ic6 .inst-logo { background: #fff; }
+
+  /* 底部 */
+  .footer {
+    text-align: center;
+    margin-top: 48px;
+    color: #94a3b8;
+    font-size: 12px;
+    transition: color .3s;
+    cursor: default;
+  }
+  .footer:hover { color: #7c3aed; }
+
+  /* ── P色彩气泡悬停 ── */
+  .p1:hover .bubble { box-shadow: 0 12px 36px rgba(232,121,249,.25); }
+  .p2:hover .bubble { box-shadow: 0 12px 36px rgba(96,165,250,.25); }
+  .p3:hover .bubble { box-shadow: 0 12px 36px rgba(251,146,60,.25); }
+  .p4:hover .bubble { box-shadow: 0 12px 36px rgba(74,222,128,.25); }
+  .p5:hover .bubble { box-shadow: 0 12px 36px rgba(129,140,248,.25); }
+  .p6:hover .bubble { box-shadow: 0 12px 36px rgba(251,113,133,.25); }
+  .p7:hover .bubble { box-shadow: 0 12px 36px rgba(52,211,153,.25); }
+  .p8:hover .bubble { box-shadow: 0 12px 36px rgba(124,58,237,.25); }
+
+  /* 头像随P色彩微调 */
+  .p1:hover .avatar { filter: brightness(1.1) saturate(1.2); }
+  .p2:hover .avatar { filter: brightness(1.1) saturate(1.2); }
+  .p3:hover .avatar { filter: brightness(1.1) saturate(1.2); }
+  .p4:hover .avatar { filter: brightness(1.1) saturate(1.2); }
+  .p5:hover .avatar { filter: brightness(1.1) saturate(1.2); }
+  .p6:hover .avatar { filter: brightness(1.1) saturate(1.2); }
+  .p7:hover .avatar { filter: brightness(1.1) saturate(1.2); }
+  .p8:hover .avatar { filter: brightness(1.1) saturate(1.2); }
+
+  /* 序号徽章随P色彩发光 */
+  .p1:hover .num-badge { box-shadow: 0 4px 14px rgba(168,85,247,.5); }
+  .p2:hover .num-badge { box-shadow: 0 4px 14px rgba(59,130,246,.5); }
+  .p3:hover .num-badge { box-shadow: 0 4px 14px rgba(249,115,22,.5); }
+  .p4:hover .num-badge { box-shadow: 0 4px 14px rgba(34,197,94,.5); }
+  .p5:hover .num-badge { box-shadow: 0 4px 14px rgba(99,102,241,.5); }
+  .p6:hover .num-badge { box-shadow: 0 4px 14px rgba(244,63,94,.5); }
+  .p7:hover .num-badge { box-shadow: 0 4px 14px rgba(6,182,212,.5); }
+  .p8:hover .num-badge { box-shadow: 0 4px 14px rgba(37,99,235,.5); }
+</style>
+</head>
+<body>
+
+<!-- ── 标题 ── -->
+<div class="header">
+  <div class="tag">🩺 医学 × 机器学习</div>
+  <h1>医学生学机器学习<br>到底难在哪？</h1>
+  <p>来自临床研究者的真实困惑与现实挑战</p>
+</div>
+
+<!-- ── 对话气泡 ── -->
+<div class="chat-container">
+
+  <!-- P1 -->
+  <div class="problem-block p1">
+    <div class="avatar">🎓</div>
+    <div class="bubble">
+      <div class="num-badge">1</div>
+      <div class="quote">我需要发文章，用来毕业或评优等等。</div>
+      <div class="analysis">
+        医学生及临床医生的科研需求与日俱增——毕业答辩、职称晋升、课题申报，发表论文几乎成为刚需。然而科研能力培养体系仍存在明显缺口，推动着越来越多人主动寻求数据分析与机器学习能力。
+      </div>
+    </div>
+  </div>
+
+  <!-- P2 -->
+  <div class="problem-block p2">
+    <div class="avatar">😰</div>
+    <div class="bubble">
+      <div class="num-badge">2</div>
+      <div class="quote">我真能学会吗？一想到计算机和代码就头大，我又不是统计学和计算机专业的，感觉好难。</div>
+      <div class="analysis">
+        医学与计算机科学之间的知识鸿沟巨大，跨学科信息壁垒难以打破。很多人望而生畏，往往还没开始就已经放弃。这种"我不是那个专业的"的心理障碍，比技术本身更难跨越。
+      </div>
+      <ul class="sub-list">
+        <li>🧠 跨学科认知负担重</li>
+        <li>💻 代码恐惧症</li>
+        <li>🚧 信息壁垒难突破</li>
+        <li>😓 自我效能感低</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- P3 -->
+  <div class="problem-block p3">
+    <div class="avatar">⏰</div>
+    <div class="bubble">
+      <div class="num-badge">3</div>
+      <div class="quote">平时这么忙，我需要学多久？等我学完都毕业了。</div>
+      <div class="analysis">
+        医学生与临床医生的时间极度碎片化：门诊、值班、考试、实习轮转……根本没有大块连续的学习时间。他们需要的不是完整课程，而是能在间隙中推进的、渐进式的陪伴学习支持。
+      </div>
+      <ul class="sub-list">
+        <li>⏱ 碎片化时间，难以连续</li>
+        <li>📍 卡在某个点就停下来</li>
+        <li>👀 没有监督，容易放弃</li>
+        <li>💔 挫败后缺乏反馈</li>
+        <li>🌀 今天学明天忘</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- P4 -->
+  <div class="problem-block p4">
+    <div class="avatar">🔍</div>
+    <div class="bubble">
+      <div class="num-badge">4</div>
+      <div class="quote">我从哪开始学？网络各种课程王婆卖瓜，动辄几百小时还收费，万一踩雷怎么办？</div>
+      <div class="analysis">
+        目前缺乏面向医学背景研究者的零基础、规范化数据分析学习路径。网络课程质量参差不齐、门槛高、难以个性化匹配。更关键的是，不同医学背景的人，差异极大——必须因人而异，而不是"一刀切"。
+      </div>
+      <ul class="sub-list">
+        <li>🔰 完全零基础</li>
+        <li>📊 懂统计但不会代码</li>
+        <li>💾 会SPSS但不会Python/R</li>
+        <li>📄 只想发临床回顾性文章</li>
+        <li>🖼 想做影像组学/深度学习</li>
+        <li>🎓 快速完成毕业课题</li>
+        <li>🌱 系统建立长期能力</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- P5 -->
+  <div class="problem-block p5">
+    <div class="avatar">🤖</div>
+    <div class="bubble">
+      <div class="num-badge">5</div>
+      <div class="quote">大家总说AI好用，可是AI讲的我也很难听懂。给我AI我也不知道该怎么用，AI说的也不敢全信。</div>
+      <div class="analysis">
+        通用AI受限于训练数据与提示词，输出质量难以保证；更核心的问题是：<strong>基础差的人，根本不知道该问什么问题</strong>。AI满篇专业词汇，反而加深了"这不像我能学会的东西"的恐惧。AI必须具备可解释性、可信度、透明化与风险提示，而不仅仅是"回答得像老师"。
+      </div>
+      <ul class="sub-list">
+        <li>❓ 不知道问什么</li>
+        <li>📚 专业词汇密集难懂</li>
+        <li>⚠️ 不敢全信，缺乏验证能力</li>
+        <li>🔎 缺乏个性化+系统性</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- P6 -->
+  <div class="problem-block p6">
+    <div class="avatar">🧭</div>
+    <div class="bubble">
+      <div class="num-badge">6</div>
+      <div class="quote">学会了之后怎么做自己的研究？我是不是该做机器学习？该做影像组学？发文章是不是一定要上高级模型？</div>
+      <div class="analysis">
+        学会工具≠会做科研。很多研究者一开始就不知道<em>什么问题值得做、能不能做、适合用什么数据做</em>。当前医学圈存在"技术崇拜"与"热点导向"——被ML/DL/影像组学的热度吸引，却忽视了问题匹配度、样本量、数据质量、临床解释性、硬件算力等基础问题。
+      </div>
+      <ul class="sub-list">
+        <li>🌫 方向模糊，科研问题不清晰</li>
+        <li>🔄 临床问题→数据问题转化难</li>
+        <li>📉 不知道数据能支持什么</li>
+        <li>🔥 热点驱动而非问题驱动</li>
+        <li>🖥 硬件算力与使用场景受限</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- P7 -->
+  <div class="problem-block p7">
+    <div class="avatar">🏥</div>
+    <div class="bubble">
+      <div class="num-badge">7</div>
+      <div class="quote">AI讲的很好，但实际临床数据根本不是这样！原来还需要过伦理检查？原来不能直接导出这个数据？提前知道就好了。</div>
+      <div class="analysis">
+        真实临床数据远比教材复杂：缺失值多、格式杂乱、影像文件不统一、文本难以结构化、标注质量参差。更关键的是伦理审批、数据脱敏、隐私合规等往往被忽视，直到"踩雷"才知道。科研需要"问题→伦理→数据→分析"的全流程规范指导，而非仅仅教统计检验。
+      </div>
+      <ul class="sub-list">
+        <li>📋 提前规划伦理申请</li>
+        <li>🔐 患者隐私与数据脱敏</li>
+        <li>🗂 缺失值&格式混乱</li>
+        <li>🖼 影像数据标注困难</li>
+        <li>⚖️ 多中心使用权限</li>
+        <li>🚑 AI医疗合规边界</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- P8 -->
+  <div class="problem-block p8">
+    <div class="avatar">✍️</div>
+    <div class="bubble">
+      <div class="num-badge">8</div>
+      <div class="quote">研究做完了，我怎么写论文？</div>
+      <div class="analysis">
+        分析完成只是开始。很多研究者仍然不会写Methods、组织Results、制作规范图表，更不知道如何回应审稿人对方法学的质疑，或把技术流程翻译成审稿人能接受的学术语言。从学习→分析→论文表达，需要完整闭环支持。
+      </div>
+      <ul class="sub-list">
+        <li>📝 Methods规范撰写</li>
+        <li>📊 统计学方法描述</li>
+        <li>🗂 Results逻辑组织</li>
+        <li>📈 规范图表制作</li>
+        <li>💬 回应审稿人质疑</li>
+        <li>🌐 技术→学术语言转译</li>
+      </ul>
+    </div>
+  </div>
+
+</div><!-- end chat-container -->
+
+<!-- ── 作者 + 鸣谢 ── -->
+<div class="author-section">
+  <!-- 作者 -->
+  <div class="author-block">
+    <div class="author-title">&#10024; &#x4F5C;&#x8005;</div>
+    <div class="author-name">Zyra</div>
+    <div class="author-date">2026.05.17</div>
+  </div>
+
+  <!-- 分割线 -->
+  <div class="divider">
+    <span>&#x1F3E5;</span>
+  </div>
+
+  <!-- 鸣谢单位 -->
+  <div class="ack-title">&#x1F3EB; &#x9E33;&#x8C22;&#x5355;&#x4F4D;</div>
+  <div class="institution-grid">
+
+    <div class="inst-card ic1">
+      <img src="https://bkimg.cdn.bcebos.com/pic/8694a4c27d1ed21b0ef48704b336cac451da80cb9180"
+           alt="兰州大学"
+           class="inst-logo"
+           title="兰州大学">
+      <div class="inst-name">兰州大学</div>
+      <div class="inst-type">LZU</div>
+    </div>
+
+    <div class="inst-card ic2">
+      <img src="https://www.lzush.com.cn/UploadFiles/SingleNode/%E6%9C%80%E6%96%B0%E9%99%A2%E5%BE%BD.png"
+           alt="兰州大学第二医院"
+           class="inst-logo"
+           title="兰州大学第二医院">
+      <div class="inst-name">兰州大学第二医院</div>
+      <div class="inst-type">LZUSH</div>
+    </div>
+
+    <div class="inst-card ic3">
+      <img src="https://www.szu.edu.cn/images/logo.png"
+           alt="深圳大学"
+           class="inst-logo"
+           title="深圳大学">
+      <div class="inst-name">深圳大学</div>
+      <div class="inst-type">SZU</div>
+    </div>
+
+    <div class="inst-card ic4">
+      <img src="http://www.sugh.net/uploadfile/2023/0615/20230615093614229.jpg"
+           alt="深圳大学附属华南医院"
+           class="inst-logo"
+           title="深圳大学附属华南医院">
+      <div class="inst-name">深圳大学附属华南医院</div>
+      <div class="inst-type">SUGH</div>
+    </div>
+
+    <div class="inst-card ic5">
+      <img src="https://bkimg.cdn.bcebos.com/smart/d0c8a786c9177f3e67098f492d842cc79f3df8dcf816-bkimg-process,v_1,rw_252,rh_252,maxl_504?x-bce-process=image/format,f_auto"
+           alt="山西医科大学"
+           class="inst-logo"
+           title="山西医科大学">
+      <div class="inst-name">山西医科大学</div>
+      <div class="inst-type">SXMU</div>
+    </div>
+
+    <div class="inst-card ic6">
+      <img src="https://www.sxbqeh.com.cn/images/logo.png"
+           alt="山西白求恩医院"
+           class="inst-logo"
+           title="山西白求恩医院">
+      <div class="inst-name">山西白求恩医院</div>
+      <div class="inst-type">BQEH</div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">
+  &#x1F3C7; 医学 × 机器学习 · 用户痛点梳理 · 2026
+</div>
+
+</body>
+</html>
